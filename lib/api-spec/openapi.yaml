@@ -14,6 +14,8 @@ tags:
     description: Job verification operations
   - name: candidate-checks
     description: Candidate verification operations
+  - name: verified-jobs
+    description: Verified Jobs Board operations
 
 paths:
   /healthz:
@@ -177,6 +179,125 @@ paths:
                 $ref: "#/components/schemas/CandidateCheckResult"
         "404":
           description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs/publish:
+    post:
+      operationId: publishJob
+      tags: [verified-jobs]
+      summary: Publish a verified job to the board (only jobs with trustScore >= 70)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishJobInput"
+      responses:
+        "201":
+          description: Published job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifiedJobDetail"
+        "400":
+          description: Bad request or score below threshold
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Job check not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs:
+    get:
+      operationId: listVerifiedJobs
+      tags: [verified-jobs]
+      summary: List all verified jobs on the board
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of verified jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VerifiedJobSummary"
+
+  /jobs/{slug}:
+    get:
+      operationId: getVerifiedJob
+      tags: [verified-jobs]
+      summary: Get a verified job detail by slug
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verified job detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifiedJobDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs/{slug}/check-fit:
+    post:
+      operationId: checkFit
+      tags: [verified-jobs]
+      summary: Check candidate fit against a verified job's JD
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FitCheckInput"
+      responses:
+        "200":
+          description: Fit check result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FitCheckResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Job not found
           content:
             application/json:
               schema:
@@ -389,3 +510,100 @@ components:
         submittedAt:
           type: string
           format: date-time
+
+    PublishJobInput:
+      type: object
+      required: [jobCheckId, applyLink, jobTitle]
+      properties:
+        jobCheckId:
+          type: integer
+          description: The ID of the job_checks row to publish (must have trustScore >= 70)
+        applyLink:
+          type: string
+          description: URL or mailto link for candidates to apply
+          minLength: 1
+        jobTitle:
+          type: string
+          description: Short job title e.g. "Backend Intern — Bangalore"
+          minLength: 1
+
+    VerifiedJobSummary:
+      type: object
+      required: [slug, jobTitle, trustScore, explanationExcerpt, publishedAt]
+      properties:
+        slug:
+          type: string
+        jobTitle:
+          type: string
+        trustScore:
+          type: integer
+        explanationExcerpt:
+          type: string
+          description: First ~120 chars of the Why this score explanation
+        publishedAt:
+          type: string
+          format: date-time
+
+    VerifiedJobDetail:
+      type: object
+      required:
+        - slug
+        - jobTitle
+        - trustScore
+        - subScores
+        - redFlags
+        - explanation
+        - applyLink
+        - publishedAt
+      properties:
+        slug:
+          type: string
+        jobTitle:
+          type: string
+        trustScore:
+          type: integer
+        subScores:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubScore"
+        redFlags:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScamFlag"
+        explanation:
+          type: string
+        applyLink:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+
+    FitCheckInput:
+      type: object
+      required: [githubUsername, resumeText]
+      properties:
+        githubUsername:
+          type: string
+          minLength: 1
+        resumeText:
+          type: string
+          minLength: 1
+
+    FitCheckResult:
+      type: object
+      required: [matchPercent, coveredSkills, gapSkills, gapExplanation]
+      properties:
+        matchPercent:
+          type: integer
+          description: 0-100 overlap percentage
+        coveredSkills:
+          type: array
+          items:
+            type: string
+        gapSkills:
+          type: array
+          items:
+            type: string
+        gapExplanation:
+          type: string
+          description: Groq-written explanation of the match and gaps

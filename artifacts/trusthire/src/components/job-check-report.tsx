@@ -1,15 +1,70 @@
-import { JobCheckResult } from "@workspace/api-client-react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { JobCheckResult, usePublishJob, getListVerifiedJobsQueryKey } from "@workspace/api-client-react";
 import { TrustScore, getScoreColorClass } from "./trust-score";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { AlertTriangle, AlertCircle, ShieldAlert, CheckCircle2, Shield, Info, Building } from "lucide-react";
+import { AlertTriangle, AlertCircle, ShieldAlert, CheckCircle2, Shield, Info, Building, Copy } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 
 interface JobCheckReportProps {
   result: JobCheckResult;
 }
 
 export function JobCheckReport({ result }: JobCheckReportProps) {
+  const [isPublishDialogOpen, setIsPublishDialogOpen] = useState(false);
+  const [jobTitle, setJobTitle] = useState("");
+  const [applyLink, setApplyLink] = useState("");
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
+  
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const publishJob = usePublishJob();
+
+  const handlePublish = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!jobTitle || !applyLink) return;
+
+    publishJob.mutate({
+      data: {
+        jobCheckId: result.id,
+        jobTitle,
+        applyLink
+      }
+    }, {
+      onSuccess: (data) => {
+        toast({
+          title: "Published!",
+          description: "Job has been added to the Verified Jobs Board.",
+        });
+        queryClient.invalidateQueries({ queryKey: getListVerifiedJobsQueryKey() });
+        setPublishedSlug(data.slug);
+      },
+      onError: (err) => {
+        toast({
+          variant: "destructive",
+          title: "Failed to publish",
+          description: err.error || "An error occurred while publishing.",
+        });
+      }
+    });
+  };
+
+  const copyPublishedLink = () => {
+    if (!publishedSlug) return;
+    const url = window.location.origin + "/job/" + publishedSlug;
+    navigator.clipboard.writeText(url);
+    toast({
+      title: "Copied!",
+      description: "Shareable link copied to clipboard.",
+    });
+  };
+
   const getFlagIcon = (severity: string) => {
     switch (severity) {
       case "critical": return <AlertTriangle className="w-5 h-5 text-destructive" />;
@@ -133,6 +188,79 @@ export function JobCheckReport({ result }: JobCheckReportProps) {
           </CardContent>
         </Card>
       </div>
+
+      {result.trustScore >= 70 && (
+        <div className="flex justify-center mt-12 pt-8 border-t border-border">
+          {publishedSlug ? (
+            <div className="flex flex-col items-center space-y-4">
+              <div className="text-success font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5" />
+                Successfully published to Verified Jobs Board
+              </div>
+              <div className="flex items-center gap-2">
+                <Input readOnly value={`${window.location.origin}/job/${publishedSlug}`} className="w-64" />
+                <Button variant="outline" onClick={copyPublishedLink}>
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy Link
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <Button 
+                size="lg" 
+                className="bg-success text-success-foreground hover:bg-success/90 text-lg py-6 px-8 rounded-full shadow-lg shadow-success/20"
+                onClick={() => setIsPublishDialogOpen(true)}
+              >
+                <CheckCircle2 className="w-6 h-6 mr-3" />
+                Publish to Verified Jobs Board
+              </Button>
+
+              <Dialog open={isPublishDialogOpen} onOpenChange={setIsPublishDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Publish Verified Job</DialogTitle>
+                    <DialogDescription>
+                      This job scored {result.trustScore}/100 and qualifies for the Verified Jobs Board. Provide the details below to make it public.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handlePublish} className="space-y-4 mt-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="jobTitle">Job Title</Label>
+                      <Input 
+                        id="jobTitle" 
+                        value={jobTitle} 
+                        onChange={e => setJobTitle(e.target.value)} 
+                        placeholder="e.g. Backend Intern — Bangalore"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="applyLink">Apply Link</Label>
+                      <Input 
+                        id="applyLink" 
+                        type="url"
+                        value={applyLink} 
+                        onChange={e => setApplyLink(e.target.value)} 
+                        placeholder="https://... or mailto:..."
+                        required
+                      />
+                    </div>
+                    <DialogFooter className="mt-6">
+                      <Button variant="outline" type="button" onClick={() => setIsPublishDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={publishJob.isPending}>
+                        {publishJob.isPending ? "Publishing..." : "Publish Job"}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

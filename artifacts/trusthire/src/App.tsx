@@ -10,6 +10,8 @@ import JobCheckDetail from "@/pages/job-check-detail";
 import CandidateCheck from "@/pages/candidate-check";
 import CandidateCheckDetail from "@/pages/candidate-check-detail";
 import History from "@/pages/history";
+import VerifiedJobs from "@/pages/verified-jobs";
+import VerifiedJobDetail from "@/pages/verified-job-detail";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +24,8 @@ function Router() {
       <Route path="/candidate-check" component={CandidateCheck} />
       <Route path="/candidate-checks/:id" component={CandidateCheckDetail} />
       <Route path="/history" component={History} />
+      <Route path="/verified-jobs" component={VerifiedJobs} />
+      <Route path="/job/:slug" component={VerifiedJobDetail} />
       <Route component={NotFound} />
     </Switch>
   );

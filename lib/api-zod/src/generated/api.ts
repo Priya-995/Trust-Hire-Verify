@@ -192,3 +192,89 @@ export const GetCandidateCheckResponse = zod.object({
 })
 
 
+/**
+ * @summary Publish a verified job to the board (only jobs with trustScore >= 70)
+ */
+
+
+
+
+export const PublishJobBody = zod.object({
+  "jobCheckId": zod.number().describe('The ID of the job_checks row to publish (must have trustScore >= 70)'),
+  "applyLink": zod.string().min(1).describe('URL or mailto link for candidates to apply'),
+  "jobTitle": zod.string().min(1).describe('Short job title e.g. \"Backend Intern — Bangalore\"')
+})
+
+
+/**
+ * @summary List all verified jobs on the board
+ */
+export const listVerifiedJobsQueryLimitDefault = 50;
+export const listVerifiedJobsQueryOffsetDefault = 0;
+
+export const ListVerifiedJobsQueryParams = zod.object({
+  "limit": zod.coerce.number().default(listVerifiedJobsQueryLimitDefault),
+  "offset": zod.coerce.number().default(listVerifiedJobsQueryOffsetDefault)
+})
+
+export const ListVerifiedJobsResponseItem = zod.object({
+  "slug": zod.string(),
+  "jobTitle": zod.string(),
+  "trustScore": zod.number(),
+  "explanationExcerpt": zod.string().describe('First ~120 chars of the Why this score explanation'),
+  "publishedAt": zod.coerce.date()
+})
+export const ListVerifiedJobsResponse = zod.array(ListVerifiedJobsResponseItem)
+
+
+/**
+ * @summary Get a verified job detail by slug
+ */
+export const GetVerifiedJobParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+export const GetVerifiedJobResponse = zod.object({
+  "slug": zod.string(),
+  "jobTitle": zod.string(),
+  "trustScore": zod.number(),
+  "subScores": zod.array(zod.object({
+  "name": zod.string(),
+  "score": zod.number(),
+  "maxScore": zod.number(),
+  "detail": zod.string()
+})),
+  "redFlags": zod.array(zod.object({
+  "label": zod.string(),
+  "severity": zod.enum(['low', 'medium', 'high', 'critical'])
+})),
+  "explanation": zod.string(),
+  "applyLink": zod.string(),
+  "publishedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Check candidate fit against a verified job's JD
+ */
+export const CheckFitParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+
+
+
+
+export const CheckFitBody = zod.object({
+  "githubUsername": zod.string().min(1),
+  "resumeText": zod.string().min(1)
+})
+
+export const CheckFitResponse = zod.object({
+  "matchPercent": zod.number().describe('0-100 overlap percentage'),
+  "coveredSkills": zod.array(zod.string()),
+  "gapSkills": zod.array(zod.string()),
+  "gapExplanation": zod.string().describe('Groq-written explanation of the match and gaps')
+})
+
+

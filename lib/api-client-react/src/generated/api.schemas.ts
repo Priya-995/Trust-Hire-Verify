@@ -149,12 +149,68 @@ export interface CandidateCheckSummary {
   submittedAt: string;
 }
 
+export interface PublishJobInput {
+  /** The ID of the job_checks row to publish (must have trustScore >= 70) */
+  jobCheckId: number;
+  /**
+     * URL or mailto link for candidates to apply
+     * @minLength 1
+     */
+  applyLink: string;
+  /**
+     * Short job title e.g. "Backend Intern — Bangalore"
+     * @minLength 1
+     */
+  jobTitle: string;
+}
+
+export interface VerifiedJobSummary {
+  slug: string;
+  jobTitle: string;
+  trustScore: number;
+  /** First ~120 chars of the Why this score explanation */
+  explanationExcerpt: string;
+  publishedAt: string;
+}
+
+export interface VerifiedJobDetail {
+  slug: string;
+  jobTitle: string;
+  trustScore: number;
+  subScores: SubScore[];
+  redFlags: ScamFlag[];
+  explanation: string;
+  applyLink: string;
+  publishedAt: string;
+}
+
+export interface FitCheckInput {
+  /** @minLength 1 */
+  githubUsername: string;
+  /** @minLength 1 */
+  resumeText: string;
+}
+
+export interface FitCheckResult {
+  /** 0-100 overlap percentage */
+  matchPercent: number;
+  coveredSkills: string[];
+  gapSkills: string[];
+  /** Groq-written explanation of the match and gaps */
+  gapExplanation: string;
+}
+
 export type ListJobChecksParams = {
 limit?: number;
 offset?: number;
 };
 
 export type ListCandidateChecksParams = {
+limit?: number;
+offset?: number;
+};
+
+export type ListVerifiedJobsParams = {
 limit?: number;
 offset?: number;
 };

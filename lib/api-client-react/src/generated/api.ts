@@ -24,12 +24,18 @@ import type {
   CandidateCheckResult,
   CandidateCheckSummary,
   ErrorResponse,
+  FitCheckInput,
+  FitCheckResult,
   HealthStatus,
   JobCheckInput,
   JobCheckResult,
   JobCheckSummary,
   ListCandidateChecksParams,
-  ListJobChecksParams
+  ListJobChecksParams,
+  ListVerifiedJobsParams,
+  PublishJobInput,
+  VerifiedJobDetail,
+  VerifiedJobSummary
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -585,4 +591,308 @@ export function useGetCandidateCheck<TData = Awaited<ReturnType<typeof getCandid
 
 
 
+
+export const getPublishJobUrl = () => {
+
+
+
+
+  return `/api/jobs/publish`
+}
+
+/**
+ * @summary Publish a verified job to the board (only jobs with trustScore >= 70)
+ */
+export const publishJob = async (publishJobInput: PublishJobInput, options?: RequestInit): Promise<VerifiedJobDetail> => {
+
+  return customFetch<VerifiedJobDetail>(getPublishJobUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      publishJobInput,)
+  }
+);}
+
+
+
+
+export const getPublishJobMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishJob>>, TError,{data: BodyType<PublishJobInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishJob>>, TError,{data: BodyType<PublishJobInput>}, TContext> => {
+
+const mutationKey = ['publishJob'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishJob>>, {data: BodyType<PublishJobInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  publishJob(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishJobMutationResult = NonNullable<Awaited<ReturnType<typeof publishJob>>>
+    export type PublishJobMutationBody = BodyType<PublishJobInput>
+    export type PublishJobMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Publish a verified job to the board (only jobs with trustScore >= 70)
+ */
+export const usePublishJob = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishJob>>, TError,{data: BodyType<PublishJobInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof publishJob>>,
+        TError,
+        {data: BodyType<PublishJobInput>},
+        TContext
+      > => {
+      return useMutation(getPublishJobMutationOptions(options));
+    }
+
+export const getListVerifiedJobsUrl = (params?: ListVerifiedJobsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/jobs?${stringifiedParams}` : `/api/jobs`
+}
+
+/**
+ * @summary List all verified jobs on the board
+ */
+export const listVerifiedJobs = async (params?: ListVerifiedJobsParams, options?: RequestInit): Promise<VerifiedJobSummary[]> => {
+
+  return customFetch<VerifiedJobSummary[]>(getListVerifiedJobsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVerifiedJobsQueryKey = (params?: ListVerifiedJobsParams,) => {
+    return [
+    `/api/jobs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListVerifiedJobsQueryOptions = <TData = Awaited<ReturnType<typeof listVerifiedJobs>>, TError = ErrorType<unknown>>(params?: ListVerifiedJobsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVerifiedJobs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVerifiedJobsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVerifiedJobs>>> = ({ signal }) => listVerifiedJobs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVerifiedJobs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVerifiedJobsQueryResult = NonNullable<Awaited<ReturnType<typeof listVerifiedJobs>>>
+export type ListVerifiedJobsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all verified jobs on the board
+ */
+
+export function useListVerifiedJobs<TData = Awaited<ReturnType<typeof listVerifiedJobs>>, TError = ErrorType<unknown>>(
+ params?: ListVerifiedJobsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVerifiedJobs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVerifiedJobsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetVerifiedJobUrl = (slug: string,) => {
+
+
+
+
+  return `/api/jobs/${slug}`
+}
+
+/**
+ * @summary Get a verified job detail by slug
+ */
+export const getVerifiedJob = async (slug: string, options?: RequestInit): Promise<VerifiedJobDetail> => {
+
+  return customFetch<VerifiedJobDetail>(getGetVerifiedJobUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetVerifiedJobQueryKey = (slug: string,) => {
+    return [
+    `/api/jobs/${slug}`
+    ] as const;
+    }
+
+
+export const getGetVerifiedJobQueryOptions = <TData = Awaited<ReturnType<typeof getVerifiedJob>>, TError = ErrorType<ErrorResponse>>(slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVerifiedJob>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVerifiedJobQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVerifiedJob>>> = ({ signal }) => getVerifiedJob(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(slug), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVerifiedJob>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetVerifiedJobQueryResult = NonNullable<Awaited<ReturnType<typeof getVerifiedJob>>>
+export type GetVerifiedJobQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get a verified job detail by slug
+ */
+
+export function useGetVerifiedJob<TData = Awaited<ReturnType<typeof getVerifiedJob>>, TError = ErrorType<ErrorResponse>>(
+ slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVerifiedJob>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetVerifiedJobQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCheckFitUrl = (slug: string,) => {
+
+
+
+
+  return `/api/jobs/${slug}/check-fit`
+}
+
+/**
+ * @summary Check candidate fit against a verified job's JD
+ */
+export const checkFit = async (slug: string,
+    fitCheckInput: FitCheckInput, options?: RequestInit): Promise<FitCheckResult> => {
+
+  return customFetch<FitCheckResult>(getCheckFitUrl(slug),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      fitCheckInput,)
+  }
+);}
+
+
+
+
+export const getCheckFitMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkFit>>, TError,{slug: string;data: BodyType<FitCheckInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkFit>>, TError,{slug: string;data: BodyType<FitCheckInput>}, TContext> => {
+
+const mutationKey = ['checkFit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkFit>>, {slug: string;data: BodyType<FitCheckInput>}> = (props) => {
+          const {slug,data} = props ?? {};
+
+          return  checkFit(slug,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckFitMutationResult = NonNullable<Awaited<ReturnType<typeof checkFit>>>
+    export type CheckFitMutationBody = BodyType<FitCheckInput>
+    export type CheckFitMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Check candidate fit against a verified job's JD
+ */
+export const useCheckFit = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkFit>>, TError,{slug: string;data: BodyType<FitCheckInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof checkFit>>,
+        TError,
+        {slug: string;data: BodyType<FitCheckInput>},
+        TContext
+      > => {
+      return useMutation(getCheckFitMutationOptions(options));
+    }
 
