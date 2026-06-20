@@ -3,13 +3,18 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: TrustHire API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: job-checks
+    description: Job verification operations
+  - name: candidate-checks
+    description: Candidate verification operations
+
 paths:
   /healthz:
     get:
@@ -24,6 +29,159 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /score-job:
+    post:
+      operationId: scoreJob
+      tags: [job-checks]
+      summary: Score a job posting for scam risk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobCheckInput"
+      responses:
+        "200":
+          description: Job scoring result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobCheckResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /job-checks:
+    get:
+      operationId: listJobChecks
+      tags: [job-checks]
+      summary: List recent job check submissions
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of job checks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JobCheckSummary"
+
+  /job-checks/{id}:
+    get:
+      operationId: getJobCheck
+      tags: [job-checks]
+      summary: Get a specific job check result
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Job check result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobCheckResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /score-candidate:
+    post:
+      operationId: scoreCandidate
+      tags: [candidate-checks]
+      summary: Score a candidate for resume/GitHub consistency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CandidateCheckInput"
+      responses:
+        "200":
+          description: Candidate scoring result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CandidateCheckResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /candidate-checks:
+    get:
+      operationId: listCandidateChecks
+      tags: [candidate-checks]
+      summary: List recent candidate check submissions
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of candidate checks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CandidateCheckSummary"
+
+  /candidate-checks/{id}:
+    get:
+      operationId: getCandidateCheck
+      tags: [candidate-checks]
+      summary: Get a specific candidate check result
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Candidate check result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CandidateCheckResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +192,200 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    ScamFlag:
+      type: object
+      required: [label, severity]
+      properties:
+        label:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+
+    SubScore:
+      type: object
+      required: [name, score, maxScore, detail]
+      properties:
+        name:
+          type: string
+        score:
+          type: integer
+        maxScore:
+          type: integer
+        detail:
+          type: string
+
+    SelfDeclaration:
+      type: object
+      properties:
+        foundingYear:
+          type: ["integer", "null"]
+        mcaRegistered:
+          type: boolean
+        linkedinUrl:
+          type: ["string", "null"]
+
+    JobCheckInput:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: Job URL or full job description text
+          minLength: 1
+        selfDeclaration:
+          $ref: "#/components/schemas/SelfDeclaration"
+
+    JobCheckResult:
+      type: object
+      required:
+        - id
+        - trustScore
+        - verdict
+        - subScores
+        - redFlags
+        - explanation
+        - autoHighRisk
+        - submittedAt
+      properties:
+        id:
+          type: integer
+        trustScore:
+          type: integer
+          description: Final trust score 0-100
+        verdict:
+          type: string
+          enum: [trusted, caution, high_risk]
+        subScores:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubScore"
+        redFlags:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScamFlag"
+        explanation:
+          type: string
+          description: Groq-written 2-3 sentence explanation
+        autoHighRisk:
+          type: boolean
+          description: True if registration fee / security deposit detected
+        domainChecked:
+          type: ["string", "null"]
+        domainAgeDays:
+          type: ["integer", "null"]
+        selfDeclaration:
+          type: ["object", "null"]
+          properties:
+            foundingYear:
+              type: ["integer", "null"]
+            mcaRegistered:
+              type: boolean
+            linkedinUrl:
+              type: ["string", "null"]
+        submittedAt:
+          type: string
+          format: date-time
+
+    JobCheckSummary:
+      type: object
+      required: [id, trustScore, verdict, autoHighRisk, submittedAt]
+      properties:
+        id:
+          type: integer
+        trustScore:
+          type: integer
+        verdict:
+          type: string
+          enum: [trusted, caution, high_risk]
+        autoHighRisk:
+          type: boolean
+        domainChecked:
+          type: ["string", "null"]
+        submittedAt:
+          type: string
+          format: date-time
+
+    GitHubStats:
+      type: object
+      required: [username, publicRepos, topLanguages, recentActivityCount, fetchedSuccessfully]
+      properties:
+        username:
+          type: string
+        publicRepos:
+          type: integer
+        topLanguages:
+          type: array
+          items:
+            type: string
+        recentActivityCount:
+          type: integer
+        fetchedSuccessfully:
+          type: boolean
+        errorMessage:
+          type: ["string", "null"]
+
+    ConsistencyFlag:
+      type: object
+      required: [label, detail]
+      properties:
+        label:
+          type: string
+        detail:
+          type: string
+
+    CandidateCheckInput:
+      type: object
+      required: [githubUsername, resumeText]
+      properties:
+        githubUsername:
+          type: string
+          minLength: 1
+        resumeText:
+          type: string
+          minLength: 1
+
+    CandidateCheckResult:
+      type: object
+      required:
+        - id
+        - consistencyScore
+        - githubStats
+        - flags
+        - submittedAt
+      properties:
+        id:
+          type: integer
+        consistencyScore:
+          type: integer
+          description: 0-100 score for resume/GitHub consistency
+        githubStats:
+          $ref: "#/components/schemas/GitHubStats"
+        flags:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsistencyFlag"
+        submittedAt:
+          type: string
+          format: date-time
+
+    CandidateCheckSummary:
+      type: object
+      required: [id, consistencyScore, githubUsername, submittedAt]
+      properties:
+        id:
+          type: integer
+        consistencyScore:
+          type: integer
+        githubUsername:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time

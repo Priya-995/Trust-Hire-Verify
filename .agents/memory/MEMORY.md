@@ -1,0 +1,1 @@
+- [TrustHire scoring architecture](trusthire-scoring.md) — 5-factor job scam scorer; Groq only contributes 1 sub-score + prose explanation, everything else is deterministic

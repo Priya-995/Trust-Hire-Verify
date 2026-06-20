@@ -1,0 +1,99 @@
+Build "TrustHire" — a job-scam verification platform. Stack: React + Vite + 
+TypeScript + Tailwind (frontend), Node.js + Express (backend), Postgres 
+(Replit's built-in DB). No SSR, no MongoDB — keep it a standard SPA + API.
+
+THEME: Dark "Forensic Trust" aesthetic. Near-black background (#0a0a0a). 
+Semantic colors only: green (#22c55e) = trusted, amber (#f59e0b) = caution, 
+red (#ef4444) = high risk. Headings in Syne, body in DM Sans.
+
+=== PRIMARY FLOW: /job-check (Job Verification Engine) ===
+
+Input: ONE form — a textarea for "Paste the job URL or full job description" 
++ Submit. If a URL is detected, extract the domain from it.
+
+Backend route POST /api/score-job does this, in order:
+
+1. DOMAIN CHECK (real WHOIS/RDAP, no key needed): if a domain was extracted, 
+   call a public RDAP lookup (e.g. https://rdap.org/domain/{domain} or the 
+   npm package "whoiser") to get the actual registration date. Compute 
+   domain_age_days. Score: <180 days = 0/20, 180-365 = 10/20, >365 = 20/20.
+
+2. SALARY CHECK (real benchmark table, deterministic): hardcode a JSON 
+   lookup of common fresher/intern roles (e.g. "software engineer intern", 
+   "sales executive", "data entry", "content writer") × city tier 
+   (metro/tier-2/tier-3) → expected monthly INR range. Extract any salary 
+   figure and role keyword from the JD text with simple regex/string 
+   matching. If stated salary > 3x the benchmark max, score 0/20 and flag 
+   "inflation signal". If within range, score 20/20. If no salary stated, 
+   score 10/20 (neutral, not penalized for absence).
+
+3. SCAM PATTERN CHECK (deterministic regex, real, not AI): scan JD text for: 
+   registration fee / security deposit / training charge mentions → if 
+   found, set auto_high_risk = true regardless of all other scores (per 
+   your doc's "Special Rule"). Also flag: "guaranteed income", "no 
+   experience needed, earn ₹X/day", personal-email-only contact 
+   (gmail.com/yahoo.com as the only contact with no company domain), 
+   WhatsApp-only contact with no other channel.
+
+4. JD LANGUAGE NUANCE (Groq, env var GROQ_API_KEY, model 
+   llama-3.3-70b-versatile): send ONLY the JD text and ask it to return 
+   JSON: { "additional_flags": ["phrase or pattern it noticed"], 
+   "recruiter_authenticity_score": 0-20 } — scoring recruiter authenticity 
+   (professional tone, specificity, plausibility) since this one is 
+   genuinely judgment-based, not rule-based. This is the ONLY place Groq 
+   contributes a numeric sub-score, and it's capped at 20/100 of the total.
+
+5. COMPUTE FINAL SCORE IN CODE: sum domain_score + salary_score + 
+   scam_pattern_score (20 if no patterns found, 0 if found) + jd_quality 
+   (derive from a simple readability/specificity heuristic, e.g. JD length, 
+   presence of specific responsibilities vs generic buzzwords — write this 
+   as actual string-analysis code, not an LLM call) + 
+   recruiter_authenticity_score (from step 4). If auto_high_risk is true, 
+   cap total at 15 regardless of sum.
+
+6. EXPLANATION (Groq, second call): send the final structured result 
+   (all sub-scores + flags) and ask it to write a 2-3 sentence plain-
+   language summary of WHY this score was given, referencing the actual 
+   flags. Groq writes prose here — it does not decide the number.
+
+Frontend displays: big Trust Score badge (Trusted ≥70 green / Caution 
+40-69 amber / High Risk <40 red), a per-factor breakdown bar for each of 
+the 5 factors with their actual computed sub-scores, a bullet list of red 
+flags found, and the Groq-written summary paragraph at the bottom labeled 
+"Why this score."
+
+Save every submission + full result JSON to a Postgres table "job_checks".
+
+=== SECONDARY FLOW: /candidate-check (labeled "Phase 2 Preview" in UI) ===
+
+Input: GitHub username field + a textarea for resume/skills summary + 
+Submit.
+
+Backend route POST /api/score-candidate:
+1. Call the real GitHub REST API (api.github.com/users/{username}/repos 
+   and /events) using optional env var GITHUB_TOKEN if present, else 
+   unauthenticated. Pull: total public repos, languages used across repos, 
+   recent commit/event activity count.
+2. Send the resume text + the real GitHub stats together to Groq, asking it 
+   to flag specific mismatches (e.g. resume claims "expert in X" but GitHub 
+   shows no repos in X, or resume says "beginner" but GitHub shows heavy 
+   activity — call out underselling too, per your doc's honesty rubric). 
+   Return JSON: { "consistency_score": 0-100, "flags": [...] }.
+3. Display GitHub stats as real numbers (repo count, top languages, recent 
+   activity) alongside the consistency score and flags — make clear these 
+   numbers come straight from GitHub's API, not estimation.
+
+Save to Postgres table "candidate_checks".
+
+=== COMPANY SELF-DECLARATION (matches doc Section 2.3) ===
+On the job-check form, add an optional collapsed section: "Are you the 
+recruiter? Self-declare your company" with fields for founding year and a 
+checkbox "We are MCA registered" and an optional LinkedIn URL field. Store 
+this as self-declared metadata on the job_checks row, displayed on results 
+as a separate badge: "Self-declared by recruiter — not independently 
+verified" (amber, not green) — this is NOT counted in the trust score, it's 
+shown transparently as additional context only.
+
+Handle all external API failures gracefully — if WHOIS or GitHub times out 
+or errors, show "Couldn't verify [signal] — scored as neutral" rather than 
+crashing or silently faking a number.
