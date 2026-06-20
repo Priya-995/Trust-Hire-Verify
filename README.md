@@ -3,7 +3,7 @@
 A job-scam verification platform that scores job listings and candidate profiles using real, verifiable data — not vibes, not guesswork.
 
 **Live demo:** https://trust-hire-verify--priyaps9899.replit.app
-**Built by:** Team Crews — Priya Singh, Chinky
+
 
 ---
 
