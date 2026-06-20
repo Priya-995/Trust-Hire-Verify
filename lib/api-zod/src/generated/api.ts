@@ -255,6 +255,26 @@ export const GetVerifiedJobResponse = zod.object({
 
 
 /**
+ * @summary List fit checks for a GitHub username
+ */
+export const ListFitChecksQueryParams = zod.object({
+  "githubUsername": zod.coerce.string()
+})
+
+export const ListFitChecksResponseItem = zod.object({
+  "id": zod.number(),
+  "slug": zod.string(),
+  "jobTitle": zod.string(),
+  "matchPercent": zod.number(),
+  "coveredSkills": zod.array(zod.string()),
+  "gapSkills": zod.array(zod.string()),
+  "gapExplanation": zod.string(),
+  "checkedAt": zod.coerce.date()
+})
+export const ListFitChecksResponse = zod.array(ListFitChecksResponseItem)
+
+
+/**
  * @summary Check candidate fit against a verified job's JD
  */
 export const CheckFitParams = zod.object({

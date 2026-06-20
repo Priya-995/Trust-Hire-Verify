@@ -200,6 +200,17 @@ export interface FitCheckResult {
   gapExplanation: string;
 }
 
+export interface FitCheckHistoryItem {
+  id: number;
+  slug: string;
+  jobTitle: string;
+  matchPercent: number;
+  coveredSkills: string[];
+  gapSkills: string[];
+  gapExplanation: string;
+  checkedAt: string;
+}
+
 export type ListJobChecksParams = {
 limit?: number;
 offset?: number;
@@ -213,5 +224,9 @@ offset?: number;
 export type ListVerifiedJobsParams = {
 limit?: number;
 offset?: number;
+};
+
+export type ListFitChecksParams = {
+githubUsername: string;
 };
 

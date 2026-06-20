@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Shield, ShieldAlert, History, UserCheck, Home, Briefcase, Menu } from "lucide-react";
+import { Shield, ShieldAlert, History, UserCheck, Home, Briefcase, Menu, ClipboardList } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +11,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/job-check", label: "Job Check", icon: ShieldAlert },
     { href: "/verified-jobs", label: "Verified Jobs", icon: Briefcase },
     { href: "/candidate-check", label: "Candidate Check", icon: UserCheck },
+    { href: "/my-fits", label: "My Fits", icon: ClipboardList },
     { href: "/history", label: "History", icon: History },
   ];
 

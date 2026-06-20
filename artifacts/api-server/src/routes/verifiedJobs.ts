@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, jobChecksTable, verifiedJobsTable, fitChecksTable } from "@workspace/db";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { fetchGitHubStats } from "../lib/github";
 import { analyzeFit } from "../lib/fitCheck";
@@ -10,9 +10,50 @@ import {
   GetVerifiedJobParams,
   CheckFitParams,
   CheckFitBody,
+  ListFitChecksQueryParams,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+router.get("/fit-checks", async (req, res): Promise<void> => {
+  const params = ListFitChecksQueryParams.safeParse(req.query);
+  if (!params.success || !params.data.githubUsername) {
+    res.status(400).json({ error: "githubUsername query parameter is required" });
+    return;
+  }
+
+  const { githubUsername } = params.data;
+
+  // Fetch fit checks for this user, joined with verified_jobs to get job_title
+  const checks = await db
+    .select({
+      id: fitChecksTable.id,
+      slug: fitChecksTable.slug,
+      matchPercent: fitChecksTable.matchPercent,
+      coveredSkills: fitChecksTable.coveredSkills,
+      gapSkills: fitChecksTable.gapSkills,
+      gapExplanation: fitChecksTable.gapExplanation,
+      createdAt: fitChecksTable.createdAt,
+      jobTitle: verifiedJobsTable.jobTitle,
+    })
+    .from(fitChecksTable)
+    .leftJoin(verifiedJobsTable, eq(fitChecksTable.slug, verifiedJobsTable.slug))
+    .where(eq(fitChecksTable.githubUsername, githubUsername))
+    .orderBy(desc(fitChecksTable.createdAt));
+
+  res.json(
+    checks.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      jobTitle: c.jobTitle ?? c.slug,
+      matchPercent: c.matchPercent,
+      coveredSkills: c.coveredSkills,
+      gapSkills: c.gapSkills,
+      gapExplanation: c.gapExplanation,
+      checkedAt: c.createdAt.toISOString(),
+    }))
+  );
+});
 
 router.post("/jobs/publish", async (req, res): Promise<void> => {
   const parsed = PublishJobBody.safeParse(req.body);

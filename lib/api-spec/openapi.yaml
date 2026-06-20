@@ -266,6 +266,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /fit-checks:
+    get:
+      operationId: listFitChecks
+      tags: [verified-jobs]
+      summary: List fit checks for a GitHub username
+      parameters:
+        - in: query
+          name: githubUsername
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of fit checks with job context
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FitCheckHistoryItem"
+        "400":
+          description: Missing githubUsername
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /jobs/{slug}/check-fit:
     post:
       operationId: checkFit
@@ -607,3 +634,29 @@ components:
         gapExplanation:
           type: string
           description: Groq-written explanation of the match and gaps
+
+    FitCheckHistoryItem:
+      type: object
+      required: [id, slug, jobTitle, matchPercent, coveredSkills, gapSkills, gapExplanation, checkedAt]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        jobTitle:
+          type: string
+        matchPercent:
+          type: integer
+        coveredSkills:
+          type: array
+          items:
+            type: string
+        gapSkills:
+          type: array
+          items:
+            type: string
+        gapExplanation:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time

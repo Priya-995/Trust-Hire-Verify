@@ -24,6 +24,7 @@ import type {
   CandidateCheckResult,
   CandidateCheckSummary,
   ErrorResponse,
+  FitCheckHistoryItem,
   FitCheckInput,
   FitCheckResult,
   HealthStatus,
@@ -31,6 +32,7 @@ import type {
   JobCheckResult,
   JobCheckSummary,
   ListCandidateChecksParams,
+  ListFitChecksParams,
   ListJobChecksParams,
   ListVerifiedJobsParams,
   PublishJobInput,
@@ -812,6 +814,90 @@ export function useGetVerifiedJob<TData = Awaited<ReturnType<typeof getVerifiedJ
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetVerifiedJobQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListFitChecksUrl = (params: ListFitChecksParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fit-checks?${stringifiedParams}` : `/api/fit-checks`
+}
+
+/**
+ * @summary List fit checks for a GitHub username
+ */
+export const listFitChecks = async (params: ListFitChecksParams, options?: RequestInit): Promise<FitCheckHistoryItem[]> => {
+
+  return customFetch<FitCheckHistoryItem[]>(getListFitChecksUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFitChecksQueryKey = (params?: ListFitChecksParams,) => {
+    return [
+    `/api/fit-checks`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListFitChecksQueryOptions = <TData = Awaited<ReturnType<typeof listFitChecks>>, TError = ErrorType<ErrorResponse>>(params: ListFitChecksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFitChecks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFitChecksQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFitChecks>>> = ({ signal }) => listFitChecks(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFitChecks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListFitChecksQueryResult = NonNullable<Awaited<ReturnType<typeof listFitChecks>>>
+export type ListFitChecksQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List fit checks for a GitHub username
+ */
+
+export function useListFitChecks<TData = Awaited<ReturnType<typeof listFitChecks>>, TError = ErrorType<ErrorResponse>>(
+ params: ListFitChecksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFitChecks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListFitChecksQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
