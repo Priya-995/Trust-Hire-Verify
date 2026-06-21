@@ -94,20 +94,26 @@ This means every score on TrustHire can be traced back to a real, checkable fact
 
 ## Running Locally
 
-```bash
 git clone https://github.com/Priya-995/Trust-Hire-Verify.git
 cd Trust-Hire-Verify
-npm install
-```
+pnpm install
 
-Set the following environment variables:
+### Environment Variables
+Copy `.env.example` to `.env` inside `artifacts/api-server` and fill in your own values:
 
-```
-GROQ_API_KEY=your_groq_key
-GITHUB_TOKEN=optional_for_higher_rate_limits
-DATABASE_URL=your_postgres_connection_string
-```
+GROQ_API_KEY=your_groq_key          # get one free at console.groq.com
+GITHUB_TOKEN=optional               # increases GitHub API rate limits
+DATABASE_URL=your_postgres_url      # any Postgres instance (Neon/Supabase/local)
+PORT=3000
 
-```bash
-npm run dev
-```
+### Run (two terminals)
+Terminal 1 — backend:
+cd artifacts/api-server
+pnpm run build && pnpm run start
+
+Terminal 2 — frontend:
+cd artifacts/trusthire
+pnpm run dev
+
+⚠️ For fastest evaluation without any setup, use the live demo:
+https://trust-hire-verify--priyaps9899.replit.app
