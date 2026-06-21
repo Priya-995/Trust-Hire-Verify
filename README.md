@@ -94,26 +94,63 @@ This means every score on TrustHire can be traced back to a real, checkable fact
 
 ## Running Locally
 
+### 1. Clone the Repository
+
+```bash
 git clone https://github.com/Priya-995/Trust-Hire-Verify.git
 cd Trust-Hire-Verify
+```
+
+### 2. Install Dependencies
+
+```bash
 pnpm install
+```
 
-### Environment Variables
-Copy `.env.example` to `.env` inside `artifacts/api-server` and fill in your own values:
+---
 
-GROQ_API_KEY=your_groq_key          # get one free at console.groq.com
-GITHUB_TOKEN=optional               # increases GitHub API rate limits
-DATABASE_URL=your_postgres_url      # any Postgres instance (Neon/Supabase/local)
+## Environment Variables
+
+Create a `.env` file inside:
+
+```text
+artifacts/api-server/
+```
+
+You can copy the contents from `.env.example` and replace the values with your own:
+
+```env
+GROQ_API_KEY=your_groq_key          # Get a free API key from console.groq.com
+GITHUB_TOKEN=optional               # Optional, increases GitHub API rate limits
+DATABASE_URL=your_postgres_url      # Neon, Supabase, or local PostgreSQL
 PORT=3000
+```
 
-### Run (two terminals)
-Terminal 1 — backend:
+---
+
+## Running the Application
+
+Open **two terminals**.
+
+### Terminal 1 — Backend
+
+```bash
 cd artifacts/api-server
-pnpm run build && pnpm run start
+pnpm run build
+pnpm run start
+```
 
-Terminal 2 — frontend:
+### Terminal 2 — Frontend
+
+```bash
 cd artifacts/trusthire
 pnpm run dev
+```
 
-⚠️ For fastest evaluation without any setup, use the live demo:
-https://trust-hire-verify--priyaps9899.replit.app
+---
+
+## Live Demo
+
+For the fastest evaluation without any setup, visit:
+
+🔗 **https://trust-hire-verify--priyaps9899.replit.app**
